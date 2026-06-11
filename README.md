@@ -1,52 +1,84 @@
-# Claude模型切换器
+# AgentModuleManager · Claude / AI 工具配置管理器
 
-跨平台的 Claude Code 模型/提供商切换工具，支持 **桌面应用 (Electron)** 和 **浏览器网页模式**。可在 Windows 和 macOS 上使用。
+<p align="center">
+  <b>少折腾，快切换，一次配置，多工具复用。</b><br>
+  面向 Claude Code 与多类 AI 编程工具的本地模型供应商管理面板。
+</p>
 
-## 功能
+<p align="center">
+  <a href="#中文">中文</a> · <a href="#english">English</a>
+</p>
 
-- 切换提供商（火山引擎 / 阿里百炼）
-- 切换模型预设（支持多模型选择和自定义模型）
-- API Key / Auth Token 输入并保存到 `ANTHROPIC_AUTH_TOKEN`
-- Claude Hooks 开/关控制
-- 实时显示当前模型和提供商状态
-- 支持两种运行方式：
-  - **桌面模式** — Electron 全屏界面
-  - **Web 模式** — 浏览器访问 `http://127.0.0.1:3456`
-- CLI 命令行模式（脚本化操作）
+---
 
-## 系统要求
+## 中文
 
-- **桌面模式**: Windows 7+ 或 macOS 10.15+，Node.js 18.x+
-- **Web 模式**: 任意操作系统，Node.js 18.x+，任意浏览器
-- npm 包管理器
+AgentModuleManager 是一个本地运行的 Claude Code / AI 工具配置管理器。它把模型、供应商、API Key、Base URL、Hooks 控制这些分散配置集中到一个清晰的后台式面板里，让你不再反复手改 `settings.json`。
 
-## 安装
+它特别适合国内网络和国内大模型服务商场景：预置多家常用供应商，一键切换模型和网关地址，降低接入大厂账号的折腾成本。
+
+> 当前项目重点支持 Claude Code 配置管理；后续目标是参考 ccswitch 的思路，检测电脑中安装的 AI 工具，并支持多选/全选后批量配置。
+
+## 核心亮点
+
+- **后台式管理面板**：左侧供应商/工具导航，右侧集中配置。
+- **10 家常见供应商预置**：国内供应商优先，配置来自 [config.json](config.json)。
+- **动态模型列表**：界面目录和模型选项都从 [config.json](config.json) 自动读取。
+- **自定义模型**：预设不够用时，直接输入模型名。
+- **API Key / Auth Token 管理**：写入 `ANTHROPIC_AUTH_TOKEN`。
+- **API Base URL 管理**：写入 `ANTHROPIC_BASE_URL`。
+- **Claude Hooks 控制**：一键开启/关闭 `~/.claude/scripts/hooks`。
+- **桌面 + Web 双模式**：Electron 桌面版和本地浏览器版共用同一套界面。
+- **适合无管理员权限环境**：可用 Web 模式；后续可构建 portable 免安装版本。
+
+## 支持的供应商
+
+当前 [config.json](config.json) 预置 10 家常见供应商：
+
+| 顺序 | 供应商 | 默认模型 |
+|---:|---|---|
+| 1 | 阿里百炼 | `qwen3-coder-plus` |
+| 2 | 火山引擎 | `ark-code-latest` |
+| 3 | DeepSeek | `deepseek-chat` |
+| 4 | 智谱 AI | `glm-4-plus` |
+| 5 | Moonshot / Kimi | `moonshot-v1-32k` |
+| 6 | 百度千帆 / 文心一言 | `ernie-4.0-8k` |
+| 7 | 腾讯混元 | `hunyuan-turbos-latest` |
+| 8 | MiniMax | `MiniMax-M2` |
+| 9 | OpenAI | `gpt-4.1` |
+| 10 | Anthropic Claude | `claude-opus-4-8` |
+
+> 注意：不少国内供应商提供的是 OpenAI 兼容 API。Claude Code 使用 `ANTHROPIC_BASE_URL` 时，需要确认你的网关是否兼容 Anthropic/Claude API 格式。
+
+## 快速开始
+
+### 安装依赖
 
 ```bash
 npm install
 ```
 
-## 使用方式
-
-### 桌面应用模式
+### 桌面模式
 
 ```bash
 npm start
 ```
 
-### 浏览器 Web 模式（推荐 macOS 使用）
+### Web 模式
 
 ```bash
 npm run web
 ```
 
-然后在浏览器中打开：
+然后打开：
 
-```
+```text
 http://127.0.0.1:3456
 ```
 
-### 命令行模式
+Web 模式只监听本机 `127.0.0.1`，适合不能安装软件或只想临时配置的环境。
+
+## 命令行模式
 
 ```bash
 # 显示当前模型
@@ -55,104 +87,159 @@ node cli.js getModel
 # 显示当前提供商
 node cli.js getProvider
 
-# 设置提供商（自动选择默认模型）
-node cli.js setProvider volcengine
+# 设置模型
+node cli.js setModel qwen3-coder-plus
 
-# 设置提供商并指定模型
-node cli.js setProvider qwen "深度架构/反思"
+# 设置提供商并使用默认模型
+node cli.js setProvider ALI
 
-# 显示配置路径
-node cli.js getConfigPath
+# 设置提供商并指定模型显示名
+node cli.js setProvider VOLCENGINE "默认模型"
 
-# 显示完整配置
-node cli.js getSettings
-
-# 列出所有提供商和模型
+# 列出所有供应商和模型
 node cli.js listProviders
-```
 
-## 预设模型
-
-| 提供商 | 显示名称 | 模型值 | 用途 |
-|--------|----------|--------|------|
-| 火山引擎 | 默认最新 | ark-code-latest | 日常编码 |
-| 火山引擎 | GLM 5.1 | glm-5.1 | 深度推理 |
-| 火山引擎 | MiniMax M2.7 | minimax-m2.7 | 通用任务 |
-| 阿里百炼 | 主力写代码 | qwen3-coder-plus | 日常编码 |
-| 阿里百炼 | 深度架构/反思 | glm-5 | 架构设计 |
-| 阿里百炼 | 产品/文档/跨角色 | qwen3.5-plus | 文档生成 |
-
-## 构建可执行文件
-
-```bash
-# Windows 安装包
-npm run build:win
-
-# macOS DMG
-npm run build:mac
-
-# 全平台构建
-npm run build
+# 显示配置文件路径
+node cli.js getConfigPath
 ```
 
 ## 工作原理
 
-该应用直接修改 `~/.claude/settings.json` 文件。切换提供商时：
+应用会修改 Claude Code 读取的用户级配置文件：
 
-1. **火山引擎**：写入火山引擎的 `ANTHROPIC_BASE_URL` 和所选 `ANTHROPIC_MODEL`
-2. **阿里百炼**：保留用户现有 `ANTHROPIC_BASE_URL`，写入所选 `ANTHROPIC_MODEL`
-3. **API Key / Auth Token**：如果输入框非空，会保存到 `ANTHROPIC_AUTH_TOKEN`；留空则保留现有 token
-4. **API Base URL**：如果输入框非空，会保存到 `ANTHROPIC_BASE_URL`；留空时火山引擎使用默认地址，阿里百炼保留现有地址
-5. **自定义模型**：直接把输入值写入 `ANTHROPIC_MODEL`，不会加入预设列表
+```text
+~/.claude/settings.json
+```
 
-> 注意：API Key 会明文保存到本机 `~/.claude/settings.json`，这是 Claude Code 读取环境变量所需的配置方式。切换供应商时建议输入对应供应商的 Key。切换供应商时也建议确认 API Base URL 是否属于对应供应商。
->
-> 注意：阿里云百炼官方文档提供的 `https://dashscope.aliyuncs.com/compatible-mode/v1` 是 OpenAI 兼容地址，不等同于 Claude Code 所需的 Anthropic/Claude 兼容 `ANTHROPIC_BASE_URL`。使用阿里百炼时，请确保已有 Base URL 指向可用于 Claude Code 的兼容网关。
+写入内容包括：
 
-修改后需要重启 Claude Code 生效。
+- `ANTHROPIC_MODEL`
+- `ANTHROPIC_AUTH_TOKEN`
+- `ANTHROPIC_BASE_URL`
+- `agentModuleManager.selectedProvider`
 
-## Web 模式安全说明
+切换后通常需要重启 Claude Code 或重新打开会话。
 
-Web 模式在本地启动 HTTP 服务器，提供以下安全保护：
+## 配置文件
 
-- 仅监听 `127.0.0.1`（不暴露到局域网）
-- POST 请求需要随机 CSRF 令牌
-- Host 头严格验证
-- 请求体大小限制（64KB）
-- 不暴露 API token 或完整配置
+供应商和模型来自项目根目录的 [config.json](config.json)：
 
-## Electron 安全说明
+```json
+{
+  "ALI": {
+    "NAME": "阿里百炼",
+    "ANTHROPIC_AUTH_TOKEN": "YOUR_ALI_DASHSCOPE_API_KEY",
+    "ANTHROPIC_MODEL": "qwen3-coder-plus",
+    "ANTHROPIC_BASE_URL": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+    "OTHER_MODELS": ["qwen-plus", "qwen-max"]
+  }
+}
+```
 
-从 v1.0 起已启用：
+占位符 Key 不会被当作真实 Key 写入。你可以按自己的网关情况调整 Base URL 和模型列表。
 
-- `contextIsolation: true`
-- `nodeIntegration: false`
-- 受限的 preload 桥接（仅暴露白名单 IPC 方法）
+## 安全说明
 
-## CLI 参考
+- API Key 会明文保存到本机 `~/.claude/settings.json`，这是 Claude Code 读取环境变量所需的方式。
+- Web 模式仅监听 `127.0.0.1`。
+- POST 请求使用 CSRF token。
+- 不通过接口返回完整 token 或完整 settings 内容。
+- Electron 使用 `contextIsolation: true` 和 `nodeIntegration: false`。
 
-| 命令 | 说明 |
-|------|------|
-| `getModel` | 显示当前模型 |
-| `setModel <name>` | 设置模型（向后兼容） |
-| `getProvider` | 显示当前提供商 |
-| `setProvider <id> [model]` | 设置提供商和可选模型 |
-| `listProviders` | 列出所有提供商 |
-| `getSettings` | 显示完整配置文件 |
-| `getConfigPath` | 显示配置路径 |
+## 构建
 
-## macOS 注意事项
+```bash
+# Windows
+npm run build:win
 
-- 配置文件位于 `/Users/<用户名>/.claude/settings.json`
-- Web 模式可在 Safari / Chrome 中直接访问
-- 支持 `CLAUDE_HOME` 环境变量覆盖配置目录
+# macOS
+npm run build:mac
 
-## 故障排除
+# 全平台
+npm run build
+```
 
-- **构建失败**：在 Windows 上尝试以管理员身份运行
-- **Web 模式端口占用**：设置 `PORT=3457 npm run web` 指定其他端口
-- **配置文件写入失败**：检查 `~/.claude/` 目录权限
+如果公司电脑没有管理员权限，建议优先使用 Web 模式，或后续构建 portable 免安装版本。
+
+## 路线图
+
+- [x] 多供应商配置
+- [x] 动态读取 [config.json](config.json)
+- [x] 模型 / API Key / Base URL 管理
+- [x] Claude Hooks 控制
+- [ ] 检测本机已安装的 AI 工具
+- [ ] 多选 / 全选 AI 工具
+- [ ] 一键批量写入供应商配置
+- [ ] portable 免安装发布包
 
 ## 许可证
+
+MIT License
+
+---
+
+## English
+
+AgentModuleManager is a local configuration manager for Claude Code and AI coding tools. It brings provider selection, model switching, API keys, Base URLs, and hooks control into one clean admin-style panel, so you do not need to keep editing `settings.json` by hand.
+
+The project is designed for users who switch between multiple AI providers, especially domestic providers in China. Provider and model options are loaded dynamically from [config.json](config.json).
+
+## Highlights
+
+- **Admin-style UI** with sidebar navigation and focused configuration panels.
+- **10 preconfigured providers**, with Chinese providers listed first.
+- **Dynamic provider/model options** loaded from [config.json](config.json).
+- **Custom model input** for unsupported or private model names.
+- **API Key / Auth Token management** via `ANTHROPIC_AUTH_TOKEN`.
+- **API Base URL management** via `ANTHROPIC_BASE_URL`.
+- **Claude Hooks toggle** for enabling/disabling local hooks.
+- **Electron desktop mode + local Web mode**.
+- **Friendly for locked-down company machines** via local Web mode and future portable builds.
+
+## Quick Start
+
+```bash
+npm install
+npm run web
+```
+
+Open:
+
+```text
+http://127.0.0.1:3456
+```
+
+Or run the Electron desktop app:
+
+```bash
+npm start
+```
+
+## How It Works
+
+The app updates the user-level Claude Code settings file:
+
+```text
+~/.claude/settings.json
+```
+
+It writes:
+
+- `ANTHROPIC_MODEL`
+- `ANTHROPIC_AUTH_TOKEN`
+- `ANTHROPIC_BASE_URL`
+- `agentModuleManager.selectedProvider`
+
+A restart of Claude Code or a new session is usually required after switching.
+
+## Security Notes
+
+- API keys are stored in plaintext in the local `~/.claude/settings.json` file.
+- Web mode listens only on `127.0.0.1`.
+- POST requests are protected by CSRF tokens.
+- Raw tokens are not returned by the UI APIs.
+- Electron runs with `contextIsolation: true` and `nodeIntegration: false`.
+
+## License
 
 MIT License
