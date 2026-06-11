@@ -387,7 +387,8 @@
       font-weight: 800;
     }
 
-    .custom-input-wrap input[type="text"] {
+    .custom-input-wrap input,
+    .custom-input-wrap select {
       width: 100%;
       border: 1px solid var(--border);
       border-radius: 12px;
@@ -397,7 +398,8 @@
       outline: none;
     }
 
-    .custom-input-wrap input[type="text"]:focus {
+    .custom-input-wrap input:focus,
+    .custom-input-wrap select:focus {
       border-color: #2563eb;
       box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
     }
@@ -432,6 +434,36 @@
       transform: none;
     }
 
+    .secondary-action {
+      background: linear-gradient(135deg, #0f766e, #14b8a6);
+      box-shadow: 0 12px 28px rgba(20, 184, 166, 0.22);
+    }
+
+    .connection-result {
+      display: none;
+      margin-top: 14px;
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-weight: 800;
+      word-break: break-word;
+    }
+
+    .connection-result.visible {
+      display: block;
+    }
+
+    .connection-result.success {
+      border: 1px solid #bbf7d0;
+      background: #dcfce7;
+      color: var(--success);
+    }
+
+    .connection-result.error {
+      border: 1px solid #fecaca;
+      background: #fee2e2;
+      color: var(--danger);
+    }
+
     .usage-card {
       margin-top: 28px;
       border-radius: 18px;
@@ -443,6 +475,16 @@
     .usage-card h3 {
       margin: 0 0 10px;
       font-size: 17px;
+    }
+
+    .usage-highlight {
+      margin-bottom: 12px;
+      padding: 12px 14px;
+      border: 1px solid #facc15;
+      border-radius: 12px;
+      background: #fef3c7;
+      color: #92400e;
+      font-weight: 800;
     }
 
     .usage-card ul {
@@ -717,35 +759,15 @@
       const provider = providerOptions[providerId];
       const modelEntries = Object.entries(provider?.models || {});
       const defaultBaseUrl = provider?.baseUrl || '';
+      const baseUrlEntries = Object.entries(provider?.baseUrlOptions || {});
       const selectedPreset = modelEntries.find(([, value]) => value === appState.currentModel);
-      const customModelValue = selectedPreset ? '' : getCustomModelValue();
+      const selectedModelKey = selectedPreset?.[0] || modelEntries[0]?.[0] || '';
       const panel = document.getElementById('contentPanel');
 
       panel.innerHTML = `
         <div class="panel-kicker">供应商选择</div>
         <h1 class="panel-title">${escapeHtml(provider?.name || providerId)}</h1>
-        <p class="panel-description">选择当前 Claude Code 使用的供应商和模型。模型会写入 <code>ANTHROPIC_MODEL</code>，提供商配置会写入 <code>~/.claude/settings.json</code>。</p>
-
-        <h2 class="section-title">预设模型</h2>
-        <div class="option-grid">
-          ${modelEntries.map(([name, value], index) => `
-            <label class="option-card ${selectedPreset?.[0] === name ? 'selected' : ''}" for="model-${index}">
-              <input type="radio" id="model-${index}" name="modelSelection" value="${escapeAttribute(name)}" ${selectedPreset?.[0] === name ? 'checked' : ''}>
-              <span class="option-main">
-                <span class="option-name">${escapeHtml(name)}</span>
-                <span class="option-value">${escapeHtml(value)}</span>
-              </span>
-            </label>
-          `).join('')}
-        </div>
-
-        <div class="custom-row ${selectedPreset ? '' : 'selected'}">
-          <input type="radio" id="model-custom" name="modelSelection" value="__custom__" ${selectedPreset ? '' : 'checked'}>
-          <div class="custom-input-wrap">
-            <label for="customModelInput">自定义模型</label>
-            <input type="text" id="customModelInput" placeholder="例如：qwen3-coder-plus 或内部网关模型名" value="${escapeAttribute(customModelValue)}">
-          </div>
-        </div>
+        <p class="panel-description">选择当前 Claude Code 使用的供应商、API Key、Base URL 和模型。配置会写入 <code>~/.claude/settings.json</code>。</p>
 
         <div class="custom-row">
           <span aria-hidden="true">🔑</span>
@@ -758,22 +780,46 @@
         <div class="custom-row">
           <span aria-hidden="true">🌐</span>
           <div class="custom-input-wrap">
-            <label for="baseUrlInput">API Base URL</label>
-            <input type="url" id="baseUrlInput" placeholder="${escapeAttribute(defaultBaseUrl || '输入该供应商的 Claude/Anthropic 兼容 Base URL；留空则保留现有值')}">
+            <label for="baseUrlSelect">API Base URL</label>
+            ${baseUrlEntries.length > 0 ? `
+              <select id="baseUrlSelect">
+                ${baseUrlEntries.map(([name, url]) => `
+                  <option value="${escapeAttribute(url)}" ${url === defaultBaseUrl ? 'selected' : ''}>${escapeHtml(name)}（${escapeHtml(url)}）</option>
+                `).join('')}
+                <option value="__custom__">自定义地址</option>
+              </select>
+              <input type="url" id="baseUrlInput" class="base-url-custom-input" placeholder="输入自定义 Claude/Anthropic 兼容 Base URL" style="display: none;">
+            ` : `
+              <input type="url" id="baseUrlInput" placeholder="${escapeAttribute(defaultBaseUrl || '输入该供应商的 Claude/Anthropic 兼容 Base URL；留空则保留现有值')}">
+            `}
+          </div>
+        </div>
+
+        <div class="custom-row selected">
+          <span aria-hidden="true">🤖</span>
+          <div class="custom-input-wrap">
+            <label for="modelSelect">模型选择</label>
+            <select id="modelSelect">
+              ${modelEntries.map(([name, value]) => `
+                <option value="${escapeAttribute(name)}" ${selectedModelKey === name ? 'selected' : ''}>${escapeHtml(name)}（${escapeHtml(value)}）</option>
+              `).join('')}
+            </select>
           </div>
         </div>
 
         <div class="actions">
-          <button id="applyProviderBtn" class="btn" type="button">应用供应商、模型和 API Key</button>
+          <button id="testConnectionBtn" class="btn secondary-action" type="button">测试连接</button>
+          <button id="applyProviderBtn" class="btn" type="button">确认</button>
         </div>
+        <div id="connectionTestResult" class="connection-result" role="status" aria-live="polite"></div>
 
         <div class="usage-card">
           <h3>使用说明</h3>
           <ul>
-            <li>预设模型来自当前项目已有配置；自定义模型只写入 <code>ANTHROPIC_MODEL</code>，不会加入预设列表。</li>
+            <li>模型选项来自当前项目 <code>config.json</code> 中的供应商配置。</li>
             <li>API Key 会保存到 <code>ANTHROPIC_AUTH_TOKEN</code>；留空则保留现有 token，不会清空。</li>
             <li>API Base URL 会保存到 <code>ANTHROPIC_BASE_URL</code>；留空时使用配置文件中的默认地址，配置文件没有默认地址则保留现有值。</li>
-            <li>左侧供应商目录和这里的预设模型都来自项目根目录 <code>config.json</code>。</li>
+            <li>左侧供应商目录和这里的模型选项都来自项目根目录 <code>config.json</code>。</li>
             <li class="hint">很多供应商官方地址是 OpenAI 兼容地址，不一定等同于 Claude Code 所需的 Anthropic 兼容地址；请确认你的网关兼容格式。</li>
             <li>保存后通常需要重启 Claude Code 才能让新模型生效。</li>
           </ul>
@@ -781,11 +827,14 @@
       `;
 
       document.getElementById('applyProviderBtn').addEventListener('click', () => applyProvider(providerId));
-      bindSelectionCards('modelSelection');
-      document.getElementById('customModelInput').addEventListener('focus', () => {
-        document.getElementById('model-custom').checked = true;
-        updateSelectionCards('modelSelection');
-      });
+      document.getElementById('testConnectionBtn').addEventListener('click', () => testConnection(providerId));
+      const baseUrlSelect = document.getElementById('baseUrlSelect');
+      if (baseUrlSelect) {
+        baseUrlSelect.addEventListener('change', () => {
+          const baseUrlInput = document.getElementById('baseUrlInput');
+          baseUrlInput.style.display = baseUrlSelect.value === '__custom__' ? 'block' : 'none';
+        });
+      }
     }
 
     function renderHooksPanel() {
@@ -820,12 +869,15 @@
 
         <div class="usage-card">
           <h3>使用说明</h3>
+          <div class="usage-highlight">这个功能主要在同一台电脑同时安装 <strong>Cursor</strong> 和 <strong>Claude Code</strong> 时才需要关注。</div>
           <ul>
+            <li>原因是 Claude Code hooks 会在工具调用前后自动执行脚本；当 Cursor 也在读写同一项目文件时，hooks 可能被 Claude Code 触发，从而干扰 Cursor 的正常写入或自动化流程。</li>
+            <li>临时关闭 hooks 可以避免 Cursor 使用期间被 Claude Code hooks 插手；需要回到 Claude Code 工作流时再重新开启。</li>
             <li>开启时会把 <code>~/.claude/scripts/hooks.disabled</code> 重命名为 <code>~/.claude/scripts/hooks</code>。</li>
             <li>关闭时会把 <code>~/.claude/scripts/hooks</code> 重命名为 <code>~/.claude/scripts/hooks.disabled</code>。</li>
             <li>如果两个目录同时存在，工具会提示冲突，需要手动检查目录。</li>
             <li>如果两个目录都不存在，工具会提示未找到 hooks 目录。</li>
-            <li>更改后建议重启 Claude Code 或重新打开会话。</li>
+            <li>更改后建议重启 Claude Code、Cursor 或重新打开相关会话，确保状态一致。</li>
           </ul>
         </div>
       `;
@@ -849,21 +901,53 @@
       });
     }
 
-    function getCustomModelValue() {
-      return appState.currentModel && appState.currentModel !== 'unknown' ? appState.currentModel : '';
+    function getSelectedBaseUrl(providerId) {
+      const baseUrlSelect = document.getElementById('baseUrlSelect');
+      const baseUrlInput = document.getElementById('baseUrlInput');
+      if (baseUrlSelect && baseUrlSelect.value !== '__custom__') {
+        return baseUrlSelect.value;
+      }
+
+      return baseUrlInput.value || providerOptions[providerId]?.baseUrl || '';
+    }
+
+    function getProviderFormValues(providerId) {
+      const modelSelect = document.getElementById('modelSelect');
+      const apiKeyInput = document.getElementById('apiKeyInput');
+      return {
+        modelSelection: { type: 'preset', modelKey: modelSelect.value || null },
+        authToken: apiKeyInput.value,
+        baseUrl: getSelectedBaseUrl(providerId)
+      };
+    }
+
+    function showConnectionResult(text, type) {
+      const resultArea = document.getElementById('connectionTestResult');
+      resultArea.textContent = text;
+      resultArea.className = `connection-result ${type} visible`;
+    }
+
+    async function testConnection(providerId) {
+      const button = document.getElementById('testConnectionBtn');
+      const { modelSelection, authToken, baseUrl } = getProviderFormValues(providerId);
+
+      button.disabled = true;
+      button.textContent = '测试中...';
+      showConnectionResult('正在测试连接...', 'success');
+      try {
+        const result = await backend.testProviderConnection(providerId, modelSelection, authToken, baseUrl);
+        showConnectionResult(result.message, result.success ? 'success' : 'error');
+      } catch (error) {
+        showConnectionResult(`连接失败：${error.message}`, 'error');
+      } finally {
+        button.disabled = false;
+        button.textContent = '测试连接';
+      }
     }
 
     async function applyProvider(providerId) {
       const button = document.getElementById('applyProviderBtn');
-      const selectedModel = document.querySelector('input[name="modelSelection"]:checked');
-      const customInput = document.getElementById('customModelInput');
-      const apiKeyInput = document.getElementById('apiKeyInput');
-      const baseUrlInput = document.getElementById('baseUrlInput');
-      const modelSelection = selectedModel?.value === '__custom__'
-        ? { type: 'custom', modelName: customInput.value }
-        : { type: 'preset', modelKey: selectedModel?.value || null };
-      const authToken = apiKeyInput.value;
-      const baseUrl = baseUrlInput.value || providerOptions[providerId]?.baseUrl || '';
+      const { modelSelection, authToken, baseUrl } = getProviderFormValues(providerId);
 
       button.disabled = true;
       button.textContent = '应用中...';
@@ -886,7 +970,7 @@
         showMessage(`应用失败: ${error.message}`, 'error');
       } finally {
         button.disabled = false;
-        button.textContent = '应用供应商、模型和 API Key';
+        button.textContent = '确认';
       }
     }
 
@@ -923,6 +1007,7 @@
           getCurrentModel: () => ipcRenderer.invoke('getCurrentModel'),
           getClaudeHooksStatus: () => ipcRenderer.invoke('getClaudeHooksStatus'),
           updateProvider: (providerId, modelSelection, authToken, baseUrl) => ipcRenderer.invoke('updateProvider', providerId, modelSelection, authToken, baseUrl),
+          testProviderConnection: (providerId, modelSelection, authToken, baseUrl) => ipcRenderer.invoke('testProviderConnection', providerId, modelSelection, authToken, baseUrl),
           setClaudeHooksEnabled: (enabled) => ipcRenderer.invoke('setClaudeHooksEnabled', enabled)
         };
       }
@@ -937,6 +1022,7 @@
         getCurrentModel: () => getApiData('/api/current-model'),
         getClaudeHooksStatus: () => getApiData('/api/claude-hooks-status'),
         updateProvider: (providerId, modelSelection, authToken, baseUrl) => postApi('/api/provider', { providerId, modelSelection, authToken, baseUrl }),
+        testProviderConnection: (providerId, modelSelection, authToken, baseUrl) => postApi('/api/provider/test-connection', { providerId, modelSelection, authToken, baseUrl }),
         setClaudeHooksEnabled: (enabled) => postApi('/api/claude-hooks-enabled', { enabled })
       };
     }
@@ -955,6 +1041,7 @@
             getCurrentModel: () => api.getCurrentModel(),
             getClaudeHooksStatus: () => api.getClaudeHooksStatus(),
             updateProvider: () => api.updateProvider(args[0], args[1], args[2], args[3]),
+            testProviderConnection: () => api.testProviderConnection(args[0], args[1], args[2], args[3]),
             setClaudeHooksEnabled: () => api.setClaudeHooksEnabled(args[0])
           };
 

@@ -90,6 +90,20 @@ const POST_ROUTES = {
     const result = appService.updateProvider(body.providerId, modelSelection, authToken, baseUrl);
     return { statusCode: result.success ? 200 : 400, result };
   },
+  '/api/provider/test-connection': async (body) => {
+    if (!body || typeof body.providerId !== 'string' || body.providerId.length === 0) {
+      return { statusCode: 400, result: { success: false, message: '请选择有效的提供商' } };
+    }
+    const modelSelection = Object.prototype.hasOwnProperty.call(body, 'modelSelection')
+      ? body.modelSelection
+      : Object.prototype.hasOwnProperty.call(body, 'modelKey')
+        ? body.modelKey
+        : null;
+    const authToken = Object.prototype.hasOwnProperty.call(body, 'authToken') ? body.authToken : null;
+    const baseUrl = Object.prototype.hasOwnProperty.call(body, 'baseUrl') ? body.baseUrl : null;
+    const result = await appService.testProviderConnection(body.providerId, modelSelection, authToken, baseUrl);
+    return { statusCode: result.success ? 200 : 400, result };
+  },
   '/api/claude-hooks-enabled': (body) => {
     if (!body || typeof body.enabled !== 'boolean') {
       return { statusCode: 400, result: { success: false, message: 'enabled 必须是布尔值 (true/false)' } };
@@ -144,7 +158,7 @@ const server = http.createServer(async (req, res) => {
     }
     try {
       const body = await parseJsonBody(req);
-      const { statusCode, result } = POST_ROUTES[urlPath](body);
+      const { statusCode, result } = await POST_ROUTES[urlPath](body);
       sendJson(res, statusCode, result);
     } catch (error) {
       console.error('POST API route failed:', error);

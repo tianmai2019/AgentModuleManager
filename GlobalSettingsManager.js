@@ -48,6 +48,7 @@ function normalizeProviderConfigs(rawConfig) {
           ANTHROPIC_BASE_URL: sanitizeConfigValue(provider.ANTHROPIC_BASE_URL),
           ANTHROPIC_MODEL: null
         },
+        baseUrlOptions: provider.BASE_URL_OPTIONS || {},
         models: createModelMap(provider.ANTHROPIC_MODEL, provider.OTHER_MODELS)
       }
     };

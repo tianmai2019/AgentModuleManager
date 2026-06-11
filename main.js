@@ -60,3 +60,6 @@ ipcMain.handle('updateModel', async (event, modelKey) => appService.updateModel(
 
 // 更新提供商和模型
 ipcMain.handle('updateProvider', async (event, providerId, modelSelection = null, authToken = null, baseUrl = null) => appService.updateProvider(providerId, modelSelection, authToken, baseUrl));
+
+// 测试供应商连接
+ipcMain.handle('testProviderConnection', async (event, providerId, modelSelection = null, authToken = null, baseUrl = null) => appService.testProviderConnection(providerId, modelSelection, authToken, baseUrl));

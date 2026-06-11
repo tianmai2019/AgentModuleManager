@@ -1,4 +1,7 @@
+const dns = require('dns');
 const fs = require('fs');
+const https = require('https');
+const net = require('net');
 const GlobalSettingsManager = require('./GlobalSettingsManager');
 
 const settingsManager = new GlobalSettingsManager();
@@ -10,6 +13,7 @@ function getProviderOptions() {
     [id]: {
       name: configs[id].name,
       baseUrl: configs[id].env.ANTHROPIC_BASE_URL,
+      baseUrlOptions: configs[id].baseUrlOptions || {},
       models: configs[id].models
     }
   }), {});
@@ -301,6 +305,231 @@ function parseBaseUrl(baseUrl) {
   return { success: true, baseUrl: trimmedBaseUrl };
 }
 
+function isPrivateIp(address) {
+  if (net.isIPv4(address)) {
+    const parts = address.split('.').map(Number);
+    return parts[0] === 10
+      || parts[0] === 127
+      || (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31)
+      || (parts[0] === 192 && parts[1] === 168)
+      || (parts[0] === 169 && parts[1] === 254)
+      || parts[0] === 0;
+  }
+
+  if (net.isIPv6(address)) {
+    const normalizedAddress = address.toLowerCase();
+    return normalizedAddress === '::1'
+      || normalizedAddress.startsWith('fc')
+      || normalizedAddress.startsWith('fd')
+      || normalizedAddress.startsWith('fe80:');
+  }
+
+  return false;
+}
+
+function assertPublicHttpsUrl(url) {
+  if (url.protocol !== 'https:') {
+    throw new Error('仅允许测试 https:// API 地址');
+  }
+
+  if (url.username || url.password) {
+    throw new Error('API Base URL 不能包含用户名或密码');
+  }
+
+  const directAddress = net.isIP(url.hostname) ? url.hostname : null;
+  if (directAddress && isPrivateIp(directAddress)) {
+    throw new Error('不允许测试本机或内网地址');
+  }
+}
+
+function lookupPublicAddress(hostname) {
+  return new Promise((resolve, reject) => {
+    dns.lookup(hostname, { all: true }, (error, addresses) => {
+      if (error) {
+        reject(error);
+        return;
+      }
+
+      if (addresses.some(entry => isPrivateIp(entry.address))) {
+        reject(new Error('不允许测试解析到本机或内网的地址'));
+        return;
+      }
+
+      resolve();
+    });
+  });
+}
+
+function extractBodyError(body) {
+  if (!body || typeof body !== 'object') {
+    return null;
+  }
+
+  // OpenAI / DashScope / 火山 / 大部分兼容接口: { error: { message: "..." } }
+  if (body.error) {
+    const errorObj = body.error;
+    if (typeof errorObj === 'string') {
+      return errorObj;
+    }
+    if (typeof errorObj === 'object') {
+      return errorObj.message || errorObj.code || errorObj.type || JSON.stringify(errorObj);
+    }
+  }
+
+  // 智谱 / 部分国产接口: { code: "...", message: "..." }
+  if (typeof body.code === 'string' && body.code !== '200' && body.code !== '0' && body.code !== '') {
+    return body.message || `错误码: ${body.code}`;
+  }
+  if (typeof body.code === 'number' && body.code !== 200 && body.code !== 0) {
+    return body.message || `错误码: ${body.code}`;
+  }
+
+  // 部分接口: { msg: "...", status: "error" }
+  if (body.status === 'error' && body.msg) {
+    return body.msg;
+  }
+
+  return null;
+}
+
+async function requestJson(url, options) {
+  assertPublicHttpsUrl(url);
+  await lookupPublicAddress(url.hostname);
+  const body = options.body || '';
+
+  return new Promise((resolve, reject) => {
+    const req = https.request({
+      method: options.method,
+      hostname: url.hostname,
+      port: url.port,
+      path: `${url.pathname}${url.search}`,
+      headers: {
+        ...options.headers,
+        'Content-Length': Buffer.byteLength(body)
+      },
+      timeout: 15000
+    }, (res) => {
+      const chunks = [];
+      res.on('data', (chunk) => chunks.push(chunk));
+      res.on('end', () => {
+        const rawBody = Buffer.concat(chunks).toString('utf8');
+        let parsedBody = null;
+        try {
+          parsedBody = JSON.parse(rawBody);
+        } catch {
+          parsedBody = null;
+        }
+        resolve({ statusCode: res.statusCode, body: parsedBody, rawBody });
+      });
+    });
+
+    req.on('timeout', () => {
+      req.destroy(new Error('连接超时'));
+    });
+    req.on('error', reject);
+    req.write(body);
+    req.end();
+  });
+}
+
+function buildConnectionTestRequest(baseUrl, authToken, modelName) {
+  const endpoint = new URL(baseUrl);
+  const normalizedPath = endpoint.pathname.endsWith('/') ? endpoint.pathname.slice(0, -1) : endpoint.pathname;
+
+  if (normalizedPath.endsWith('/v1')) {
+    endpoint.pathname = `${normalizedPath}/chat/completions`;
+    return {
+      url: endpoint,
+      body: JSON.stringify({
+        model: modelName,
+        messages: [{ role: 'user', content: 'ping' }],
+        max_tokens: 1
+      }),
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${authToken}`
+      }
+    };
+  }
+
+  endpoint.pathname = `${normalizedPath}/v1/messages`;
+  return {
+    url: endpoint,
+    body: JSON.stringify({
+      model: modelName,
+      messages: [{ role: 'user', content: 'ping' }],
+      max_tokens: 1
+    }),
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': authToken,
+      'anthropic-version': '2023-06-01'
+    }
+  };
+}
+
+async function testProviderConnection(providerId, modelSelection = null, authToken = null, baseUrl = null) {
+  try {
+    if (typeof providerId !== 'string' || providerId.length === 0) {
+      return { success: false, message: '请选择有效的提供商' };
+    }
+
+    const configs = settingsManager.getProviderConfigs();
+    const providerConfig = configs[providerId];
+    if (!providerConfig) {
+      return { success: false, message: `未知的提供商: ${providerId}` };
+    }
+
+    const parsedSelection = parseModelSelection(providerConfig, modelSelection);
+    if (!parsedSelection.success) {
+      return parsedSelection;
+    }
+
+    const parsedAuthToken = parseAuthToken(authToken);
+    if (!parsedAuthToken.success) {
+      return parsedAuthToken;
+    }
+
+    if (!parsedAuthToken.authToken) {
+      return { success: false, message: '请先输入 API Key / Auth Token 再测试连接' };
+    }
+
+    const parsedBaseUrl = parseBaseUrl(baseUrl || providerConfig.env.ANTHROPIC_BASE_URL);
+    if (!parsedBaseUrl.success) {
+      return parsedBaseUrl;
+    }
+
+    if (!parsedBaseUrl.baseUrl) {
+      return { success: false, message: '请先输入 API Base URL 再测试连接' };
+    }
+
+    const request = buildConnectionTestRequest(parsedBaseUrl.baseUrl, parsedAuthToken.authToken, parsedSelection.modelName);
+    const response = await requestJson(request.url, {
+      method: 'POST',
+      headers: request.headers,
+      body: request.body
+    });
+
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      const bodyError = extractBodyError(response.body);
+      if (bodyError) {
+        return { success: false, message: bodyError };
+      }
+      return { success: true, message: '连接成功' };
+    }
+
+    const bodyDetail = extractBodyError(response.body);
+    return {
+      success: false,
+      message: bodyDetail
+        ? `连接失败：HTTP ${response.statusCode} - ${bodyDetail}`
+        : `连接失败：HTTP ${response.statusCode}`
+    };
+  } catch (error) {
+    return { success: false, message: `连接失败：${error.message}` };
+  }
+}
+
 function updateProvider(providerId, modelSelection = null, authToken = null, baseUrl = null) {
   try {
     if (typeof providerId !== 'string' || providerId.length === 0) {
@@ -348,5 +577,6 @@ module.exports = {
   getClaudeHooksStatus: getClaudeHooksStatusSafe,
   setClaudeHooksEnabled,
   updateModel,
-  updateProvider
+  updateProvider,
+  testProviderConnection
 };

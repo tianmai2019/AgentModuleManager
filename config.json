@@ -3,7 +3,12 @@
     "NAME": "阿里百炼",
     "ANTHROPIC_AUTH_TOKEN": "YOUR_ALI_DASHSCOPE_API_KEY",
     "ANTHROPIC_MODEL": "qwen3-coder-plus",
-    "ANTHROPIC_BASE_URL": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+    "ANTHROPIC_BASE_URL": "https://dashscope.aliyuncs.com/apps/anthropic",
+    "BASE_URL_OPTIONS": {
+      "百炼-按量计费": "https://dashscope.aliyuncs.com/apps/anthropic",
+      "百炼-Coding Plan": "https://coding.dashscope.aliyuncs.com/apps/anthropic",
+      "百炼-Token Plan": "https://token-plan.cn-beijing.maas.aliyuncs.com/apps/anthropic"
+    },
     "OTHER_MODELS": [
       "qwen3-coder-plus",
       "qwen3.7-max",
