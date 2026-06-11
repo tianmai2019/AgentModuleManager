@@ -24,7 +24,6 @@ AgentModuleManager 是一个本地运行的 Claude Code / AI 工具配置管理�
 - **后台式管理面板**：左侧供应商/工具导航，右侧集中配置。
 - **10 家常见供应商预置**：国内供应商优先，配置来自 [config.json](config.json)。
 - **动态模型列表**：界面目录和模型选项都从 [config.json](config.json) 自动读取。
-- **自定义模型**：预设不够用时，直接输入模型名。
 - **API Key / Auth Token 管理**：写入 `ANTHROPIC_AUTH_TOKEN`。
 - **API Base URL 管理**：写入 `ANTHROPIC_BASE_URL`。
 - **Claude Hooks 控制**：一键开启/关闭 `~/.claude/scripts/hooks`。
@@ -189,7 +188,6 @@ The project is designed for users who switch between multiple AI providers, espe
 - **Admin-style UI** with sidebar navigation and focused configuration panels.
 - **10 preconfigured providers**, with Chinese providers listed first.
 - **Dynamic provider/model options** loaded from [config.json](config.json).
-- **Custom model input** for unsupported or private model names.
 - **API Key / Auth Token management** via `ANTHROPIC_AUTH_TOKEN`.
 - **API Base URL management** via `ANTHROPIC_BASE_URL`.
 - **Claude Hooks toggle** for enabling/disabling local hooks.
