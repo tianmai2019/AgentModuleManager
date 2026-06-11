@@ -1,0 +1,29 @@
+{
+  "name": "claude-model-switcher",
+  "version": "1.0.0",
+  "description": "A desktop application to switch Claude Code models",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "web": "node webServer.js",
+    "build:win": "electron-builder --win --x64",
+    "build:mac": "electron-builder --mac --x64 --arm64",
+    "build:all": "electron-builder --win --x64 && electron-builder --mac --x64 --arm64",
+    "build": "electron-builder --win --x64 --mac --x64 --arm64"
+  },
+  "keywords": [
+    "claude",
+    "model",
+    "switcher",
+    "desktop"
+  ],
+  "author": "Claude Assistant",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^41.1.1",
+    "electron-builder": "^26.8.1"
+  },
+  "dependencies": {
+    "fs-extra": "^11.2.0"
+  }
+}

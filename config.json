@@ -1,0 +1,154 @@
+{
+  "ALI": {
+    "NAME": "阿里百炼",
+    "ANTHROPIC_AUTH_TOKEN": "YOUR_ALI_DASHSCOPE_API_KEY",
+    "ANTHROPIC_MODEL": "qwen3-coder-plus",
+    "ANTHROPIC_BASE_URL": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+    "OTHER_MODELS": [
+      "qwen3-coder-plus",
+      "qwen3.7-max",
+      "qwen3.7-plus",
+      "qwen3.6-flash",
+      "qwen-plus",
+      "qwen-max",
+      "qwen-turbo",
+      "qwen-long",
+      "qwq-plus",
+      "qwen-vl-plus",
+      "qwen-vl-max"
+    ]
+  },
+  "VOLCENGINE": {
+    "NAME": "火山引擎",
+    "ANTHROPIC_AUTH_TOKEN": "YOUR_VOLCENGINE_ARK_API_KEY",
+    "ANTHROPIC_MODEL": "ark-code-latest",
+    "ANTHROPIC_BASE_URL": "https://ark.cn-beijing.volces.com/api/coding",
+    "OTHER_MODELS": [
+      "ark-code-latest",
+      "doubao-seed-1-6",
+      "doubao-seed-1-6-thinking",
+      "doubao-seed-1-6-flash",
+      "doubao-1-5-pro-32k",
+      "doubao-1-5-lite-32k",
+      "deepseek-v3",
+      "deepseek-r1",
+      "kimi-k2",
+      "glm-5.1",
+      "minimax-m2.7"
+    ]
+  },
+  "DEEPSEEK": {
+    "NAME": "DeepSeek",
+    "ANTHROPIC_AUTH_TOKEN": "YOUR_DEEPSEEK_API_KEY",
+    "ANTHROPIC_MODEL": "deepseek-chat",
+    "ANTHROPIC_BASE_URL": "https://api.deepseek.com",
+    "OTHER_MODELS": [
+      "deepseek-chat",
+      "deepseek-reasoner",
+      "deepseek-coder",
+      "deepseek-v3",
+      "deepseek-r1"
+    ]
+  },
+  "ZHIPU": {
+    "NAME": "智谱清言 / 智谱 AI",
+    "ANTHROPIC_AUTH_TOKEN": "YOUR_ZHIPU_API_KEY",
+    "ANTHROPIC_MODEL": "glm-4-plus",
+    "ANTHROPIC_BASE_URL": "https://open.bigmodel.cn/api/paas/v4",
+    "OTHER_MODELS": [
+      "glm-4-plus",
+      "glm-4-air",
+      "glm-4-airx",
+      "glm-4-flash",
+      "glm-4-long",
+      "glm-4v-plus",
+      "glm-5",
+      "glm-5.1"
+    ]
+  },
+  "MOONSHOT": {
+    "NAME": "Moonshot AI / Kimi",
+    "ANTHROPIC_AUTH_TOKEN": "YOUR_MOONSHOT_API_KEY",
+    "ANTHROPIC_MODEL": "moonshot-v1-32k",
+    "ANTHROPIC_BASE_URL": "https://api.moonshot.cn/v1",
+    "OTHER_MODELS": [
+      "moonshot-v1-8k",
+      "moonshot-v1-32k",
+      "moonshot-v1-128k",
+      "kimi-k2"
+    ]
+  },
+  "BAIDU_QIANFAN": {
+    "NAME": "百度千帆 / 文心一言",
+    "ANTHROPIC_AUTH_TOKEN": "YOUR_BAIDU_QIANFAN_API_KEY",
+    "ANTHROPIC_MODEL": "ernie-4.0-8k",
+    "ANTHROPIC_BASE_URL": "https://qianfan.baidubce.com/v2",
+    "OTHER_MODELS": [
+      "ernie-4.0-8k",
+      "ernie-4.0-turbo-8k",
+      "ernie-3.5-8k",
+      "ernie-speed-8k",
+      "ernie-lite-8k",
+      "ernie-tiny-8k"
+    ]
+  },
+  "TENCENT_HUNYUAN": {
+    "NAME": "腾讯混元",
+    "ANTHROPIC_AUTH_TOKEN": "YOUR_TENCENT_HUNYUAN_API_KEY",
+    "ANTHROPIC_MODEL": "hunyuan-turbos-latest",
+    "ANTHROPIC_BASE_URL": "https://api.hunyuan.cloud.tencent.com/v1",
+    "OTHER_MODELS": [
+      "hunyuan-turbos-latest",
+      "hunyuan-turbo-latest",
+      "hunyuan-large",
+      "hunyuan-standard",
+      "hunyuan-lite",
+      "hunyuan-code"
+    ]
+  },
+  "MINIMAX": {
+    "NAME": "MiniMax",
+    "ANTHROPIC_AUTH_TOKEN": "YOUR_MINIMAX_API_KEY",
+    "ANTHROPIC_MODEL": "MiniMax-M2",
+    "ANTHROPIC_BASE_URL": "https://api.minimax.chat/v1",
+    "OTHER_MODELS": [
+      "MiniMax-M2",
+      "minimax-m2.7",
+      "MiniMax-Text-01",
+      "MiniMax-VL-01",
+      "abab6.5s-chat",
+      "abab6.5g-chat",
+      "abab6.5t-chat"
+    ]
+  },
+  "OPENAI": {
+    "NAME": "OpenAI",
+    "ANTHROPIC_AUTH_TOKEN": "YOUR_OPENAI_API_KEY",
+    "ANTHROPIC_MODEL": "gpt-4.1",
+    "ANTHROPIC_BASE_URL": "https://api.openai.com/v1",
+    "OTHER_MODELS": [
+      "gpt-4.1",
+      "gpt-4.1-mini",
+      "gpt-4.1-nano",
+      "gpt-4o",
+      "gpt-4o-mini",
+      "o3",
+      "o3-mini",
+      "o4-mini"
+    ]
+  },
+  "ANTHROPIC": {
+    "NAME": "Anthropic Claude",
+    "ANTHROPIC_AUTH_TOKEN": "YOUR_ANTHROPIC_API_KEY_OR_AUTH_TOKEN",
+    "ANTHROPIC_MODEL": "claude-opus-4-8",
+    "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+    "OTHER_MODELS": [
+      "claude-fable-5",
+      "claude-opus-4-8",
+      "claude-opus-4-7",
+      "claude-opus-4-6",
+      "claude-sonnet-4-6",
+      "claude-haiku-4-5"
+    ]
+  }
+}

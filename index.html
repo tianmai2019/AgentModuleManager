@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'">
+  <title>Claude 管理控制台</title>
+  <style>
+    :root {
+      --bg: #eef3f8;
+      --sidebar: #111827;
+      --sidebar-muted: #94a3b8;
+      --sidebar-active: #2563eb;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --border: #dbe4ef;
+      --text: #172033;
+      --muted: #64748b;
+      --success: #15803d;
+      --danger: #b91c1c;
+      --warning: #b45309;
+      --shadow: 0 18px 50px rgba(15, 23, 42, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top left, #dbeafe 0, transparent 32%), var(--bg);
+      color: var(--text);
+      font-family: "Microsoft YaHei", "Segoe UI", Arial, sans-serif;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    .admin-shell {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      width: 280px;
+      background: linear-gradient(180deg, #0f172a 0%, #111827 100%);
+      color: #fff;
+      padding: 26px 18px;
+      box-shadow: 12px 0 34px rgba(15, 23, 42, 0.2);
+      transition: width 220ms ease, padding 220ms ease;
+    }
+
+    .sidebar.collapsed {
+      width: 86px;
+      padding: 26px 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 28px;
+      padding: 0 10px 22px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.24);
+    }
+
+    .brand-copy {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .brand-title {
+      display: block;
+      overflow: hidden;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .brand-subtitle {
+      display: block;
+      overflow: hidden;
+      margin-top: 6px;
+      color: var(--sidebar-muted);
+      font-size: 12px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .sidebar-toggle {
+      flex: 0 0 auto;
+      width: 36px;
+      height: 36px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      cursor: pointer;
+      font-size: 18px;
+      transition: background 180ms ease, transform 180ms ease;
+    }
+
+    .sidebar-toggle:hover {
+      background: rgba(255, 255, 255, 0.14);
+      transform: translateY(-1px);
+    }
+
+    .sidebar.collapsed .brand {
+      justify-content: center;
+      padding-left: 0;
+      padding-right: 0;
+    }
+
+    .nav-title-short,
+    .nav-item-short {
+      display: none;
+    }
+
+    .sidebar.collapsed .brand-copy,
+    .sidebar.collapsed .nav-title-full,
+    .sidebar.collapsed .nav-item-full {
+      display: none;
+    }
+
+    .sidebar.collapsed .nav-title-short,
+    .sidebar.collapsed .nav-item-short {
+      display: inline;
+    }
+
+    .nav-group {
+      margin-bottom: 16px;
+    }
+
+    .nav-group-title,
+    .nav-item {
+      width: 100%;
+      border: 0;
+      border-radius: 12px;
+      color: inherit;
+      cursor: pointer;
+      text-align: left;
+      transition: background 180ms ease, color 180ms ease, transform 180ms ease;
+    }
+
+    .nav-group-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      padding: 12px 14px;
+      background: rgba(255, 255, 255, 0.06);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .nav-group-title:hover,
+    .nav-item:hover {
+      background: rgba(255, 255, 255, 0.1);
+      transform: translateX(2px);
+    }
+
+    .nav-group-title::after {
+      content: "▾";
+      color: var(--sidebar-muted);
+      font-size: 12px;
+    }
+
+    .nav-group.collapsed .nav-group-title::after {
+      content: "▸";
+    }
+
+    .nav-group.collapsed .nav-children {
+      display: none;
+    }
+
+    .nav-children {
+      display: grid;
+      gap: 6px;
+      padding-left: 8px;
+    }
+
+    .nav-item {
+      padding: 12px 16px;
+      background: transparent;
+      color: #cbd5e1;
+      white-space: nowrap;
+    }
+
+    .sidebar.collapsed .nav-group-title,
+    .sidebar.collapsed .nav-item {
+      display: flex;
+      justify-content: center;
+      padding-left: 0;
+      padding-right: 0;
+      text-align: center;
+    }
+
+    .sidebar.collapsed .nav-group-title::after {
+      content: "";
+    }
+
+    .sidebar.collapsed .nav-children {
+      padding-left: 0;
+    }
+
+    .nav-item.active {
+      background: linear-gradient(135deg, var(--sidebar-active), #38bdf8);
+      color: #fff;
+      box-shadow: 0 10px 24px rgba(37, 99, 235, 0.35);
+    }
+
+    .main-content {
+      flex: 1;
+      min-width: 0;
+      padding: 34px;
+    }
+
+    .topbar,
+    .content-card,
+    .message {
+      max-width: 1180px;
+      margin: 0 auto;
+    }
+
+    .topbar {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .status-tile,
+    .content-card,
+    .usage-card {
+      border: 1px solid rgba(219, 228, 239, 0.9);
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+    }
+
+    .status-tile {
+      border-radius: 18px;
+      padding: 18px;
+    }
+
+    .status-label {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .status-value {
+      display: block;
+      margin-top: 8px;
+      color: #1e293b;
+      font-size: 18px;
+      font-weight: 800;
+      word-break: break-all;
+    }
+
+    .content-card {
+      border-radius: 26px;
+      padding: 32px;
+    }
+
+    .panel-kicker {
+      color: #2563eb;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .panel-title {
+      margin: 8px 0 8px;
+      font-size: clamp(28px, 4vw, 42px);
+      line-height: 1.1;
+    }
+
+    .panel-description {
+      margin: 0 0 28px;
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.7;
+    }
+
+    .section-title {
+      margin: 0 0 14px;
+      color: #334155;
+      font-size: 18px;
+    }
+
+    .option-grid {
+      display: grid;
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    .option-card {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      padding: 16px 18px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: var(--surface-soft);
+      cursor: pointer;
+      transition: border 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+    }
+
+    .option-card:hover {
+      transform: translateY(-1px);
+      border-color: #93c5fd;
+      box-shadow: 0 10px 24px rgba(37, 99, 235, 0.12);
+    }
+
+    .option-card input {
+      width: 18px;
+      height: 18px;
+      accent-color: #2563eb;
+    }
+
+    .option-card.selected {
+      border-color: #2563eb;
+      background: #eff6ff;
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
+    }
+
+    .option-main {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .option-name {
+      display: block;
+      font-weight: 800;
+    }
+
+    .option-value {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: #e2e8f0;
+      color: #475569;
+      font-size: 13px;
+      word-break: break-all;
+    }
+
+    .custom-row {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 14px;
+      align-items: center;
+      padding: 16px 18px;
+      border: 1px dashed #93c5fd;
+      border-radius: 16px;
+      background: #f8fbff;
+      margin-bottom: 24px;
+    }
+
+    .custom-row.selected {
+      border-color: #2563eb;
+      background: #eff6ff;
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
+    }
+
+    .custom-row input[type="radio"] {
+      width: 18px;
+      height: 18px;
+      accent-color: #2563eb;
+    }
+
+    .custom-input-wrap {
+      display: grid;
+      gap: 8px;
+    }
+
+    .custom-input-wrap label {
+      font-weight: 800;
+    }
+
+    .custom-input-wrap input[type="text"] {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      color: var(--text);
+      background: #fff;
+      outline: none;
+    }
+
+    .custom-input-wrap input[type="text"]:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
+    }
+
+    .actions {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      margin-top: 4px;
+    }
+
+    .btn {
+      border: 0;
+      border-radius: 14px;
+      padding: 14px 22px;
+      background: linear-gradient(135deg, #2563eb, #38bdf8);
+      color: #fff;
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: 800;
+      box-shadow: 0 12px 28px rgba(37, 99, 235, 0.28);
+      transition: transform 180ms ease, opacity 180ms ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+    }
+
+    .btn:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+      transform: none;
+    }
+
+    .usage-card {
+      margin-top: 28px;
+      border-radius: 18px;
+      padding: 18px 20px;
+      background: #f8fafc;
+      box-shadow: none;
+    }
+
+    .usage-card h3 {
+      margin: 0 0 10px;
+      font-size: 17px;
+    }
+
+    .usage-card ul {
+      margin: 0;
+      padding-left: 20px;
+      color: var(--muted);
+      line-height: 1.8;
+    }
+
+    code {
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: #e2e8f0;
+      color: #334155;
+      font-family: Consolas, Monaco, monospace;
+    }
+
+    .message {
+      display: none;
+      margin-top: 18px;
+      border-radius: 14px;
+      padding: 14px 18px;
+      font-weight: 800;
+    }
+
+    .message.visible {
+      display: block;
+    }
+
+    .message.success {
+      border: 1px solid #bbf7d0;
+      background: #dcfce7;
+      color: var(--success);
+    }
+
+    .message.error {
+      border: 1px solid #fecaca;
+      background: #fee2e2;
+      color: var(--danger);
+    }
+
+    .hint {
+      color: var(--warning);
+      font-weight: 700;
+    }
+
+    @media (max-width: 900px) {
+      .admin-shell {
+        flex-direction: column;
+      }
+
+      .sidebar,
+      .sidebar.collapsed {
+        width: 100%;
+        padding: 20px;
+      }
+
+      .sidebar.collapsed .brand-copy,
+      .sidebar.collapsed .nav-title-full,
+      .sidebar.collapsed .nav-item-full {
+        display: block;
+      }
+
+      .sidebar.collapsed .nav-title-short,
+      .sidebar.collapsed .nav-item-short {
+        display: none;
+      }
+
+      .sidebar.collapsed .nav-group-title,
+      .sidebar.collapsed .nav-item {
+        justify-content: space-between;
+        padding: 12px 14px;
+        text-align: left;
+      }
+
+      .sidebar-toggle {
+        display: none;
+      }
+
+      .main-content {
+        padding: 20px;
+      }
+
+      .topbar {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="admin-shell">
+    <aside id="sidebar" class="sidebar">
+      <div class="brand">
+        <div class="brand-copy">
+          <span class="brand-title">Claude 管理控制台</span>
+          <span class="brand-subtitle">模型、供应商与工具状态集中管理</span>
+        </div>
+        <button id="sidebarToggle" class="sidebar-toggle" type="button" aria-label="收起左侧导航" title="收起/展开左侧导航"><span aria-hidden="true">☰</span></button>
+      </div>
+
+      <div class="nav-group" data-group="providers">
+        <button class="nav-group-title" type="button" title="供应商选择"><span class="nav-title-full">供应商选择</span><span class="nav-title-short">供应</span></button>
+        <div id="providerNavItems" class="nav-children"></div>
+      </div>
+
+      <div class="nav-group" data-group="tools">
+        <button class="nav-group-title" type="button" title="claude工具管理"><span class="nav-title-full">claude工具管理</span><span class="nav-title-short">工具</span></button>
+        <div class="nav-children">
+          <button class="nav-item" type="button" data-view="hooks" title="Claude hooks控制"><span class="nav-item-full">Claude hooks控制</span><span class="nav-item-short">Hooks</span></button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <section class="topbar" aria-label="当前状态">
+        <div class="status-tile">
+          <span class="status-label">当前提供商</span>
+          <span id="currentProviderValue" class="status-value">正在加载...</span>
+        </div>
+        <div class="status-tile">
+          <span class="status-label">当前模型</span>
+          <span id="currentModelValue" class="status-value">正在加载...</span>
+        </div>
+        <div class="status-tile">
+          <span class="status-label">Claude hooks</span>
+          <span id="currentHooksValue" class="status-value">正在加载...</span>
+        </div>
+      </section>
+
+      <section id="contentPanel" class="content-card" aria-live="polite"></section>
+      <div id="messageArea" class="message"></div>
+    </main>
+  </div>
+
+  <script>
+    const backend = createBackendAdapter();
+
+    let providerOptions = {};
+    let csrfToken = null;
+    let appState = {
+      activeProvider: null,
+      activeView: 'provider',
+      currentProvider: null,
+      currentModel: null,
+      hooksStatus: null
+    };
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      bindNavigation();
+      try {
+        await loadAppState();
+        appState.activeProvider = appState.currentProvider || getDefaultProviderId();
+        appState.activeView = 'provider';
+        renderProviderNavigation();
+        renderApp();
+      } catch (error) {
+        showMessage(`加载配置失败: ${error.message}`, 'error');
+      }
+    });
+
+    function bindNavigation() {
+      const sidebar = document.getElementById('sidebar');
+      const sidebarToggle = document.getElementById('sidebarToggle');
+      sidebarToggle.addEventListener('click', () => {
+        const isCollapsed = sidebar.classList.toggle('collapsed');
+        sidebarToggle.setAttribute('aria-label', isCollapsed ? '展开左侧导航' : '收起左侧导航');
+      });
+
+      document.querySelectorAll('.nav-group-title').forEach(button => {
+        button.addEventListener('click', () => {
+          if (sidebar.classList.contains('collapsed')) {
+            sidebar.classList.remove('collapsed');
+            sidebarToggle.setAttribute('aria-label', '收起左侧导航');
+          }
+          button.closest('.nav-group').classList.toggle('collapsed');
+        });
+      });
+
+      document.querySelectorAll('.nav-item').forEach(item => {
+        item.addEventListener('click', () => handleNavItemClick(item));
+      });
+    }
+
+    function handleNavItemClick(item) {
+      const view = item.dataset.view;
+      appState = {
+        ...appState,
+        activeView: view,
+        activeProvider: view === 'provider' ? item.dataset.provider : appState.activeProvider
+      };
+      renderApp();
+    }
+
+    function renderProviderNavigation() {
+      const providerNavItems = document.getElementById('providerNavItems');
+      providerNavItems.innerHTML = Object.entries(providerOptions).map(([providerId, provider]) => `
+        <button class="nav-item" type="button" data-view="provider" data-provider="${escapeAttribute(providerId)}" title="${escapeAttribute(provider.name)}">
+          <span class="nav-item-full">${escapeHtml(provider.name)}</span>
+          <span class="nav-item-short">${escapeHtml(getShortLabel(provider.name))}</span>
+        </button>
+      `).join('');
+
+      providerNavItems.querySelectorAll('.nav-item').forEach(item => {
+        item.addEventListener('click', () => handleNavItemClick(item));
+      });
+    }
+
+    async function loadAppState() {
+      await backend.initialize();
+      const [options, currentProvider, currentModel, hooksStatus] = await Promise.all([
+        backend.getProviderOptions(),
+        backend.getCurrentProvider(),
+        backend.getCurrentModel(),
+        backend.getClaudeHooksStatus()
+      ]);
+
+      providerOptions = options;
+      appState = {
+        ...appState,
+        currentProvider,
+        currentModel,
+        hooksStatus
+      };
+    }
+
+    function renderApp() {
+      renderStatusBar();
+      renderNavState();
+      if (appState.activeView === 'hooks') {
+        renderHooksPanel();
+        return;
+      }
+      renderProviderPanel(appState.activeProvider || getDefaultProviderId());
+    }
+
+    function getDefaultProviderId() {
+      return Object.keys(providerOptions)[0] || null;
+    }
+
+    function getShortLabel(label) {
+      const normalizedLabel = String(label || '').replace(/\s+/g, '');
+      if (!normalizedLabel) {
+        return '--';
+      }
+
+      const chineseChars = normalizedLabel.match(/[一-龥]/g);
+      if (chineseChars && chineseChars.length >= 2) {
+        return chineseChars.slice(0, 2).join('');
+      }
+
+      return normalizedLabel.slice(0, 5);
+    }
+
+    function renderStatusBar() {
+      const providerName = appState.currentProvider && providerOptions[appState.currentProvider]
+        ? providerOptions[appState.currentProvider].name
+        : '未识别 / 需检查配置';
+      document.getElementById('currentProviderValue').textContent = providerName;
+      document.getElementById('currentModelValue').textContent = appState.currentModel || '未设置';
+      document.getElementById('currentHooksValue').textContent = appState.hooksStatus?.message || '未知';
+    }
+
+    function renderNavState() {
+      document.querySelectorAll('.nav-item').forEach(item => {
+        const isProviderActive = appState.activeView === 'provider' && item.dataset.provider === appState.activeProvider;
+        const isHooksActive = appState.activeView === 'hooks' && item.dataset.view === 'hooks';
+        item.classList.toggle('active', isProviderActive || isHooksActive);
+      });
+    }
+
+    function renderProviderPanel(providerId) {
+      const provider = providerOptions[providerId];
+      const modelEntries = Object.entries(provider?.models || {});
+      const defaultBaseUrl = provider?.baseUrl || '';
+      const selectedPreset = modelEntries.find(([, value]) => value === appState.currentModel);
+      const customModelValue = selectedPreset ? '' : getCustomModelValue();
+      const panel = document.getElementById('contentPanel');
+
+      panel.innerHTML = `
+        <div class="panel-kicker">供应商选择</div>
+        <h1 class="panel-title">${escapeHtml(provider?.name || providerId)}</h1>
+        <p class="panel-description">选择当前 Claude Code 使用的供应商和模型。模型会写入 <code>ANTHROPIC_MODEL</code>，提供商配置会写入 <code>~/.claude/settings.json</code>。</p>
+
+        <h2 class="section-title">预设模型</h2>
+        <div class="option-grid">
+          ${modelEntries.map(([name, value], index) => `
+            <label class="option-card ${selectedPreset?.[0] === name ? 'selected' : ''}" for="model-${index}">
+              <input type="radio" id="model-${index}" name="modelSelection" value="${escapeAttribute(name)}" ${selectedPreset?.[0] === name ? 'checked' : ''}>
+              <span class="option-main">
+                <span class="option-name">${escapeHtml(name)}</span>
+                <span class="option-value">${escapeHtml(value)}</span>
+              </span>
+            </label>
+          `).join('')}
+        </div>
+
+        <div class="custom-row ${selectedPreset ? '' : 'selected'}">
+          <input type="radio" id="model-custom" name="modelSelection" value="__custom__" ${selectedPreset ? '' : 'checked'}>
+          <div class="custom-input-wrap">
+            <label for="customModelInput">自定义模型</label>
+            <input type="text" id="customModelInput" placeholder="例如：qwen3-coder-plus 或内部网关模型名" value="${escapeAttribute(customModelValue)}">
+          </div>
+        </div>
+
+        <div class="custom-row">
+          <span aria-hidden="true">🔑</span>
+          <div class="custom-input-wrap">
+            <label for="apiKeyInput">API Key / Auth Token</label>
+            <input type="password" id="apiKeyInput" autocomplete="off" placeholder="切换供应商时建议输入对应 API Key；留空则保留现有值">
+          </div>
+        </div>
+
+        <div class="custom-row">
+          <span aria-hidden="true">🌐</span>
+          <div class="custom-input-wrap">
+            <label for="baseUrlInput">API Base URL</label>
+            <input type="url" id="baseUrlInput" placeholder="${escapeAttribute(defaultBaseUrl || '输入该供应商的 Claude/Anthropic 兼容 Base URL；留空则保留现有值')}">
+          </div>
+        </div>
+
+        <div class="actions">
+          <button id="applyProviderBtn" class="btn" type="button">应用供应商、模型和 API Key</button>
+        </div>
+
+        <div class="usage-card">
+          <h3>使用说明</h3>
+          <ul>
+            <li>预设模型来自当前项目已有配置；自定义模型只写入 <code>ANTHROPIC_MODEL</code>，不会加入预设列表。</li>
+            <li>API Key 会保存到 <code>ANTHROPIC_AUTH_TOKEN</code>；留空则保留现有 token，不会清空。</li>
+            <li>API Base URL 会保存到 <code>ANTHROPIC_BASE_URL</code>；留空时使用配置文件中的默认地址，配置文件没有默认地址则保留现有值。</li>
+            <li>左侧供应商目录和这里的预设模型都来自项目根目录 <code>config.json</code>。</li>
+            <li class="hint">很多供应商官方地址是 OpenAI 兼容地址，不一定等同于 Claude Code 所需的 Anthropic 兼容地址；请确认你的网关兼容格式。</li>
+            <li>保存后通常需要重启 Claude Code 才能让新模型生效。</li>
+          </ul>
+        </div>
+      `;
+
+      document.getElementById('applyProviderBtn').addEventListener('click', () => applyProvider(providerId));
+      bindSelectionCards('modelSelection');
+      document.getElementById('customModelInput').addEventListener('focus', () => {
+        document.getElementById('model-custom').checked = true;
+        updateSelectionCards('modelSelection');
+      });
+    }
+
+    function renderHooksPanel() {
+      const enabled = appState.hooksStatus?.enabled;
+      const panel = document.getElementById('contentPanel');
+      panel.innerHTML = `
+        <div class="panel-kicker">claude工具管理</div>
+        <h1 class="panel-title">Claude hooks控制</h1>
+        <p class="panel-description">开启或关闭 Claude Code hooks 脚本目录，适合临时禁用自动化钩子或恢复钩子能力。</p>
+
+        <h2 class="section-title">Hooks 状态</h2>
+        <div class="option-grid">
+          <label class="option-card ${enabled === true ? 'selected' : ''}" for="hooks-enabled">
+            <input type="radio" id="hooks-enabled" name="hooksSelection" value="enabled" ${enabled === true ? 'checked' : ''}>
+            <span class="option-main">
+              <span class="option-name">开启 Claude hooks</span>
+              <span class="option-value">~/.claude/scripts/hooks</span>
+            </span>
+          </label>
+          <label class="option-card ${enabled === false ? 'selected' : ''}" for="hooks-disabled">
+            <input type="radio" id="hooks-disabled" name="hooksSelection" value="disabled" ${enabled === false ? 'checked' : ''}>
+            <span class="option-main">
+              <span class="option-name">关闭 Claude hooks</span>
+              <span class="option-value">~/.claude/scripts/hooks.disabled</span>
+            </span>
+          </label>
+        </div>
+
+        <div class="actions">
+          <button id="applyHooksBtn" class="btn" type="button">应用 Hooks 设置</button>
+        </div>
+
+        <div class="usage-card">
+          <h3>使用说明</h3>
+          <ul>
+            <li>开启时会把 <code>~/.claude/scripts/hooks.disabled</code> 重命名为 <code>~/.claude/scripts/hooks</code>。</li>
+            <li>关闭时会把 <code>~/.claude/scripts/hooks</code> 重命名为 <code>~/.claude/scripts/hooks.disabled</code>。</li>
+            <li>如果两个目录同时存在，工具会提示冲突，需要手动检查目录。</li>
+            <li>如果两个目录都不存在，工具会提示未找到 hooks 目录。</li>
+            <li>更改后建议重启 Claude Code 或重新打开会话。</li>
+          </ul>
+        </div>
+      `;
+
+      document.getElementById('applyHooksBtn').addEventListener('click', applyHooks);
+      bindSelectionCards('hooksSelection');
+    }
+
+    function bindSelectionCards(groupName) {
+      document.querySelectorAll(`input[name="${groupName}"]`).forEach(input => {
+        input.addEventListener('change', () => updateSelectionCards(groupName));
+      });
+    }
+
+    function updateSelectionCards(groupName) {
+      document.querySelectorAll(`input[name="${groupName}"]`).forEach(input => {
+        const card = input.closest('.option-card, .custom-row');
+        if (card) {
+          card.classList.toggle('selected', input.checked);
+        }
+      });
+    }
+
+    function getCustomModelValue() {
+      return appState.currentModel && appState.currentModel !== 'unknown' ? appState.currentModel : '';
+    }
+
+    async function applyProvider(providerId) {
+      const button = document.getElementById('applyProviderBtn');
+      const selectedModel = document.querySelector('input[name="modelSelection"]:checked');
+      const customInput = document.getElementById('customModelInput');
+      const apiKeyInput = document.getElementById('apiKeyInput');
+      const baseUrlInput = document.getElementById('baseUrlInput');
+      const modelSelection = selectedModel?.value === '__custom__'
+        ? { type: 'custom', modelName: customInput.value }
+        : { type: 'preset', modelKey: selectedModel?.value || null };
+      const authToken = apiKeyInput.value;
+      const baseUrl = baseUrlInput.value || providerOptions[providerId]?.baseUrl || '';
+
+      button.disabled = true;
+      button.textContent = '应用中...';
+      try {
+        const result = await backend.updateProvider(providerId, modelSelection, authToken, baseUrl);
+        if (!result.success) {
+          showMessage(result.message, 'error');
+          return;
+        }
+
+        appState = {
+          ...appState,
+          currentProvider: providerId,
+          currentModel: result.model || appState.currentModel,
+          activeProvider: providerId
+        };
+        renderApp();
+        showMessage(result.message, 'success');
+      } catch (error) {
+        showMessage(`应用失败: ${error.message}`, 'error');
+      } finally {
+        button.disabled = false;
+        button.textContent = '应用供应商、模型和 API Key';
+      }
+    }
+
+    async function applyHooks() {
+      const button = document.getElementById('applyHooksBtn');
+      const selectedHooks = document.querySelector('input[name="hooksSelection"]:checked');
+      if (!selectedHooks) {
+        showMessage('请选择 Claude hooks 状态', 'error');
+        return;
+      }
+
+      button.disabled = true;
+      button.textContent = '应用中...';
+      try {
+        const result = await backend.setClaudeHooksEnabled(selectedHooks.value === 'enabled');
+        appState = { ...appState, hooksStatus: result.status };
+        renderApp();
+        showMessage(result.message, result.success ? 'success' : 'error');
+      } catch (error) {
+        showMessage(`应用 Hooks 设置失败: ${error.message}`, 'error');
+      } finally {
+        button.disabled = false;
+        button.textContent = '应用 Hooks 设置';
+      }
+    }
+
+    function createBackendAdapter() {
+      const ipcRenderer = getIpcRenderer();
+      if (ipcRenderer) {
+        return {
+          initialize: async () => {},
+          getProviderOptions: () => ipcRenderer.invoke('getProviderOptions'),
+          getCurrentProvider: () => ipcRenderer.invoke('getCurrentProvider'),
+          getCurrentModel: () => ipcRenderer.invoke('getCurrentModel'),
+          getClaudeHooksStatus: () => ipcRenderer.invoke('getClaudeHooksStatus'),
+          updateProvider: (providerId, modelSelection, authToken, baseUrl) => ipcRenderer.invoke('updateProvider', providerId, modelSelection, authToken, baseUrl),
+          setClaudeHooksEnabled: (enabled) => ipcRenderer.invoke('setClaudeHooksEnabled', enabled)
+        };
+      }
+
+      return {
+        initialize: async () => {
+          const result = await getApiData('/api/config');
+          csrfToken = result.csrfToken;
+        },
+        getProviderOptions: () => getApiData('/api/provider-options'),
+        getCurrentProvider: () => getApiData('/api/current-provider'),
+        getCurrentModel: () => getApiData('/api/current-model'),
+        getClaudeHooksStatus: () => getApiData('/api/claude-hooks-status'),
+        updateProvider: (providerId, modelSelection, authToken, baseUrl) => postApi('/api/provider', { providerId, modelSelection, authToken, baseUrl }),
+        setClaudeHooksEnabled: (enabled) => postApi('/api/claude-hooks-enabled', { enabled })
+      };
+    }
+
+    function getIpcRenderer() {
+      if (typeof window === 'undefined' || !window.claudeModelSwitcher) {
+        return null;
+      }
+
+      return {
+        invoke: (channel, ...args) => {
+          const api = window.claudeModelSwitcher;
+          const methods = {
+            getProviderOptions: () => api.getProviderOptions(),
+            getCurrentProvider: () => api.getCurrentProvider(),
+            getCurrentModel: () => api.getCurrentModel(),
+            getClaudeHooksStatus: () => api.getClaudeHooksStatus(),
+            updateProvider: () => api.updateProvider(args[0], args[1], args[2], args[3]),
+            setClaudeHooksEnabled: () => api.setClaudeHooksEnabled(args[0])
+          };
+
+          if (!methods[channel]) {
+            return Promise.reject(new Error(`未知的 IPC 通道: ${channel}`));
+          }
+          return methods[channel]();
+        }
+      };
+    }
+
+    async function getApiData(url) {
+      const response = await fetch(url);
+      const payload = await readApiPayload(response);
+      return payload.data;
+    }
+
+    async function postApi(url, body) {
+      const headers = { 'Content-Type': 'application/json' };
+      if (csrfToken) {
+        headers['X-CSRF-Token'] = csrfToken;
+      }
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: headers,
+        body: JSON.stringify(body)
+      });
+      return readApiPayload(response, false);
+    }
+
+    async function readApiPayload(response, throwOnFailure = true) {
+      let payload;
+      try {
+        payload = await response.json();
+      } catch (error) {
+        throw new Error('请求失败，服务器返回了无效响应');
+      }
+
+      if ((!response.ok || payload.success === false) && throwOnFailure) {
+        throw new Error(payload.message || '请求失败');
+      }
+      return payload;
+    }
+
+    function showMessage(text, type) {
+      const messageArea = document.getElementById('messageArea');
+      messageArea.textContent = text;
+      messageArea.className = `message ${type} visible`;
+      setTimeout(() => {
+        messageArea.textContent = '';
+        messageArea.className = 'message';
+      }, 5000);
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function escapeAttribute(value) {
+      return escapeHtml(value);
+    }
+  </script>
+</body>
+</html>

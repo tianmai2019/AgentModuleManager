@@ -1,0 +1,47 @@
+{
+  "appId": "com.claude.model.switcher",
+  "productName": "Claude模型切换器",
+  "directories": {
+    "output": "dist"
+  },
+  "files": [
+    "index.html",
+    "main.js",
+    "preload.js",
+    "package.json",
+    "cli.js",
+    "GlobalSettingsManager.js",
+    "appService.js",
+    "webServer.js"
+  ],
+  "win": {
+    "target": "nsis",
+    "icon": "icon.png"
+  },
+  "nsis": {
+    "installerIcon": "icon.png",
+    "uninstallerIcon": "icon.png",
+    "installerHeaderIcon": "icon.png",
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true
+  },
+  "mac": {
+    "target": "dmg",
+    "icon": "icon.png",
+    "category": "public.app-category.utilities"
+  },
+  "dmg": {
+    "contents": [
+      {
+        "x": 130,
+        "y": 220
+      },
+      {
+        "x": 410,
+        "y": 220,
+        "type": "link",
+        "path": "/Applications"
+      }
+    ]
+  }
+}

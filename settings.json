@@ -1,0 +1,10 @@
+{
+  "model": "qwen3-coder-plus",
+  "moduleManagement": {
+    "autoUpdate": true,
+    "registry": "npm"
+  },
+  "ui": {
+    "theme": "default"
+  }
+}
